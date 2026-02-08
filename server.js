@@ -23,17 +23,14 @@ const getNetworkAddress = () => {
 const initializeServer = async () => {
   try {
     await connectDb();
-    console.log("\x1b[32m✅ DB Connected! Server is starting...\x1b[0m");
+
+    app.use(cors({
+      origin: true,
+      credentials: true
+    }));
 
     app.use(express.json({ limit: "10mb" }));
     app.use(express.urlencoded({ extended: true }));
-
-    if (process.env.NODE_ENV !== "production") {
-      app.use(cors({ 
-        origin: process.env.FRONT_END_URL || "http://localhost:3000",
-        credentials: true 
-      }));
-    }
 
     app.use("/api/auth", require("./routes/auth"));
     app.use("/api/link", require("./routes/link"));
@@ -45,18 +42,15 @@ const initializeServer = async () => {
     const server = app.listen(port, () => {
       const local = `${protocol}://localhost:${port}`;
       const network = `${protocol}://${getNetworkAddress()}:${port}`;
-      console.log(`\x1b[32m✅ Server is running:\x1b[0m\n→ Local:    ${local}\n→ Network:  ${network}`);
+      console.log(`Server running\n${local}\n${network}`);
     });
 
     process.on("SIGTERM", () => {
-      server.close(() => {
-        console.log("Process terminated");
-        process.exit(0);
-      });
+      server.close(() => process.exit(0));
     });
 
   } catch (error) {
-    console.error("\x1b[31m❌ DB Connection failed! Exiting...\x1b[0m", error.message);
+    console.error(error.message);
     process.exit(1);
   }
 };
